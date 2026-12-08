@@ -9,7 +9,7 @@ A person has already decided what changes. Build exactly that: the plan entries 
 
 ## 1. Get the knowledge and the decision
 
-Call the `knowledge` tool and read all six files. If the licence is inactive, say so in one line and stop.
+Call the `knowledge` tool with `job: "implement"` and read all of it. If the licence is inactive, say so in one line and stop.
 
 A `_map/` folder in the registry is a tracking map an older Datalyze version wrote. It's out of date: never read it, search it or edit it, and leave it out of everything you write.
 
