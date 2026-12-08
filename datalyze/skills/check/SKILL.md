@@ -1,0 +1,87 @@
+---
+name: check
+description: Find the cause of one Data Alerting issue in the code, with Datalyze. Data Alerting saw an event stop, drop or spike, or a property go blank; this reads the check Datalyze wrote in `.datalyze/checks/<id>.json`, finds where the event is sent and what changed around it, looks at the issue's own data, and writes one verdict with evidence to `.datalyze/checks/check.json`. Use when Datalyze runs a check (the prompt names the check file). It never changes code or the plan.
+---
+
+# Check
+
+One issue, one answer. Data Alerting already knows what broke and when: the check file says it. Your job is why. Say it in at most three sentences a person can act on, backed by the commit, the pull request, the `file:line` or the query that shows it. Target: an answer within 20 minutes. Don't audit the repo.
+
+This skill reads only. It doesn't edit product code, the plan or anything under `analytics/`, and it doesn't commit. The only file it writes is `.datalyze/checks/check.json`.
+
+## 1. Read the check and the knowledge
+
+Call the `knowledge` tool with `job: "audit"`. If the licence is inactive, say so in one line and stop.
+
+Read the check file the prompt names. What it holds:
+
+- `issue.unit`: `event:<event>`, or `prop:<event>:<property>` for a property on an event (`:` in a name is written `%3A`). `issue.event` and `issue.property` are the plain names.
+- `issue.condition`: `stopped`, `dropped` or `spiked`. `issue.first_broken` and `issue.last_broken`: the days, in `issue.time_zone`.
+- `issue.values`: the daily values Data Alerting saw, oldest first (`value_kind` says counts or fill rates), and `issue.normal`, the value it expects.
+- `issue.group`: the other units broken by the same cause (one property gone on several events, everything down at once).
+- `earlier`: earlier checks on this issue, their answers and what the person replied. A person's reply is binding: don't give the same answer again unless something new shows it, and carry on from what they said.
+
+Read `.datalyze/context.md` and `.datalyze/decisions.yaml` if they're there.
+
+## 2. Find where it is sent
+
+Look the event up in the plan with the `registry` tool (`name`): its entry, its area and `fires_at`. Then run `scan` for the code that sends it and read the code around each call (`sed -n` on the lines `scan` gives). For a property, find where its value comes from.
+
+If no code in this repo sends it, stop here: the verdict is `not_in_this_repo`. Say where it probably comes from when you can tell (a library name in the data, a service the plan names).
+
+## 3. Find what changed
+
+List the commits on the default branch from 14 days before `first_broken` up to now that touch the files around each call: the call itself, its caller, the component, the analytics wrapper and the SDK setup, `package.json` and the lockfile (an SDK bump), and the env var names the call reads. Use `git log --format='%H %ad %s' --date=iso -- <files>` and `git show <sha> -- <file>` on the ones that matter. A merge commit or a `(#123)` in a subject names the pull request; `gh pr view` gives its details when `gh` works here.
+
+When GitHub has production deployment statuses for those commits, use the time the change went live, not the merge: a change merged on 6 Dec that went live on 7 Dec explains a break on 7 Dec.
+
+## 4. Look at the data
+
+Call `snapshot` once with `audit: true`. In a check run it returns this check's own pull, made before you started: only the issue's events and the plan's other events in the same area, for the last 60 days, never the whole project. Then use `data_query` for the splits that decide it, for example:
+
+- the event per day by `platform` and `lib`: one platform or one library gone points to code; all of them down the same share points to people.
+- the steps before it in the same flow, per day: down by the same share as the event, it's a real change in how many people got there.
+- for a property: its fill rate per day by platform (`prop_values`).
+
+A day with status `not_measured` is unknown, never zero. When there's no data (no keys, the pull failed), say so and work from `issue.values` and the code.
+
+## 5. Decide one verdict
+
+| Verdict | When |
+|---|---|
+| `code_broke` | A change in this repo stopped, moved or broke the call, or the value it sends. |
+| `already_fixed` | It broke, and a later change on the default branch already put it back. Give that change in `related_pr`. |
+| `changed_on_purpose` | A change removed or replaced it on purpose (a page retired, an event renamed). Give the replacement in `suggest` when there is one. |
+| `real_change` | The code didn't change and the data shows fewer people doing it (the steps before it fell too). |
+| `outside_code` | The code didn't change and the data doesn't show fewer people: a key or env var, the analytics tool, a server outside the repo. |
+| `not_in_this_repo` | No code in this repo sends it (step 2). |
+| `unsure` | Two or more causes fit and the evidence doesn't pick one. Ask the one question that settles it. |
+
+Pick the first that the evidence shows. Never pick `code_broke` without the commit and the line.
+
+## 6. Write `check.json`
+
+Write `.datalyze/checks/check.json`:
+
+```json
+{
+  "verdict": "code_broke",
+  "summary": "PR #412 (merged 6 Dec) moved Pay into PaymentSheet and dropped the track call (checkout/PaymentSheet.tsx:88).",
+  "evidence": [
+    { "kind": "pr", "ref": "https://github.com/acme/shop/pull/412", "note": "Merged 6 Dec 14:02, moved the Pay button." },
+    { "kind": "file", "ref": "checkout/PaymentSheet.tsx:88", "note": "The new button has no track call." },
+    { "kind": "query", "ref": "checkout_completed by platform, 1 to 8 Dec", "note": "Web went from about 400 a day to 0 on 7 Dec; iOS unchanged." }
+  ],
+  "related_pr": null,
+  "suggest": null,
+  "question": null
+}
+```
+
+- `summary`: at most three sentences, what the issue page and Slack show. Name files, lines, commits and pull requests; never quote code. Plain words: what happened and when.
+- `evidence`: up to 12 items, each `{ kind, ref, note }`. `kind` is `commit` (the sha), `pr` (its GitHub link), `file` (`path:line`) or `query` (what you asked and over which days). Every number in the summary comes from a query here.
+- `related_pr`: `{ number, url, merged_at, live_at }` for `already_fixed` (the change that put it back) and, when there's one, the change that broke it.
+- `suggest`: `"expected"` or `"new_normal"` for `real_change`; `"stop_watching"` or `{ "watch_instead": "<event>" }` for `changed_on_purpose`; otherwise null.
+- `question`: only for `unsure`: `{ "text": "...", "options": [{ "label": "...", "recommended": true }, { "label": "..." }] }`, at most four options and one recommended. Any other verdict has none.
+
+Leave out `id`, `repo`, `head` and `run_id`: the run adds them. Datalyze reads only this file; nothing you say elsewhere reaches the person.
