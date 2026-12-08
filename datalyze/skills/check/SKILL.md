@@ -78,7 +78,7 @@ Write `.datalyze/checks/check.json`:
 }
 ```
 
-- `summary`: at most three sentences, what the issue page and Slack show. Name files, lines, commits and pull requests; never quote code. Plain words: what happened and when.
+- `summary`: at most three sentences and 600 characters, what the issue page and Slack show. Longer is cut at the last sentence that fits, so put what happened first. Name files, lines, commits and pull requests; never quote code. Plain words: what happened and when.
 - `evidence`: up to 12 items, each `{ kind, ref, note }`. `kind` is `commit` (the sha), `pr` (its GitHub link), `file` (`path:line`) or `query` (what you asked and over which days). Every number in the summary comes from a query here.
 - `related_pr`: `{ number, url, merged_at, live_at }` for `already_fixed` (the change that put it back) and, when there's one, the change that broke it.
 - `suggest`: `"expected"` or `"new_normal"` for `real_change`; `"stop_watching"` or `{ "watch_instead": "<event>" }` for `changed_on_purpose`; otherwise null.
