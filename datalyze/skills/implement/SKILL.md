@@ -39,6 +39,7 @@ Read `.datalyze/context.md` and `.datalyze/decisions.yaml` if it's there (the te
 - **A modify keeps everything it doesn't change.** Every description and property description the item doesn't touch stays word for word.
 - **The calls:** through the wrapper the tracking profile names for that side, copying its example call: same import, same argument order, same style. Send exactly the plan's properties, with real values the code has at that moment. Fire at the moment the description says.
 - **A deprecation with a `dual_fire_until` date** keeps the old call next to the new one until that date. Without one, the old call goes.
+- **An event another linked repo owns** (an entry with `owner`) keeps only its name, `external`, `owner` and `fires_at` here: write its call to send exactly what the owner's plan in `.datalyze/cache/siblings/` defines, and never add a description, properties or changelog to it. Never edit anything under `siblings/`.
 - **Nothing outside the approved items.** No refactors, renames, restyling or unrelated fixes.
 - **Never edit** `_conventions.yaml`, the `synonyms` in `_properties.yaml`, `_baseline.json`, `.datalyze/context.md`, `.datalyze/decisions.yaml`, `.datalyze/config.yaml`, `.claude/` or `.github/`. The one exception: a person's answer to an audit question that says to change `_conventions.yaml` or `context.md`. Make exactly the change the answer says, nothing more. The Datalyze action records the answers in `decisions.yaml` itself.
 

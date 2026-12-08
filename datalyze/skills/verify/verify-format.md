@@ -26,6 +26,8 @@
 - `evidence` is at least one item: `{ "code": "file:line", "quote": "the line" }` (the quote must be at that line), or `{ "log": [14, 22] }`, the capture-log records the check cited.
 - `severity`: `high` when the event's numbers are wrong (fires early, twice, to the wrong project, never); `medium` when a property is missing, empty or wrong; `low` for the rest.
 
+**`sent_by`:** written by `assemble_verify`, never by you: another linked repo's events `lookup_landed` checked from the data, each with its `owner`. They need no finding and aren't in `selection` or `not_done`.
+
 **`not_done`:** every pick with no result, and why: `{ "event": "otp_verified", "status": "waiting_on_person", "why": "Needs the code sent to the test number" }`. `status` is `couldnt_reach` (with the step it stopped at), `waiting_on_person` or `not_checked`.
 
 **`journeys`:** `{ "checkout_completed#0": "checkout" }`, so the screen can group results, and so a refusal for missing paths names the journey to save.
