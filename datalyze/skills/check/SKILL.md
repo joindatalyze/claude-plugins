@@ -1,13 +1,13 @@
 ---
 name: check
-description: Find the cause of one Data Alerting issue in the code, with Datalyze. Data Alerting saw an event stop, drop or spike, or a property go blank; this reads the check Datalyze wrote in `.datalyze/checks/<id>.json`, finds where the event is sent and what changed around it, looks at the issue's own data, and writes one verdict with evidence to `.datalyze/checks/check.json`. Use when Datalyze runs a check (the prompt names the check file). It never changes code or the plan.
+description: Find the cause of one Data Alerting issue in the code, with Datalyze. Data Alerting saw an event stop, drop or spike, or a property go blank; this reads the check Datalyze wrote in `.datalyze/checks/<id>.json`, finds where the event is sent and what changed around it, looks at the issue's own data, and writes one verdict with evidence to `.datalyze/checks/check.json`. When this repo's code broke it, it also builds the fix, checked by the verifier, which the Datalyze action opens as one pull request. Use when Datalyze runs a check (the prompt names the check file).
 ---
 
 # Check
 
 One issue, one answer. Data Alerting already knows what broke and when: the check file says it. Your job is why. Say it in at most three sentences a person can act on, backed by the commit, the pull request, the `file:line` or the query that shows it. Target: an answer within 20 minutes. Don't audit the repo.
 
-This skill reads only. It doesn't edit product code, the plan or anything under `analytics/`, and it doesn't commit. The only file it writes is `.datalyze/checks/check.json`.
+Until the verdict is `code_broke`, this skill reads only. With that verdict it builds the fix (step 6): the smallest change to the code, and the plan when the fix needs it. It never commits: the Datalyze action puts the fix on its own branch and opens the pull request. Every other verdict changes nothing but `.datalyze/checks/check.json`.
 
 ## 1. Read the check and the knowledge
 
@@ -59,7 +59,18 @@ A day with status `not_measured` is unknown, never zero. When there's no data (n
 
 Pick the first that the evidence shows. Never pick `code_broke` without the commit and the line.
 
-## 6. Write `check.json`
+## 6. Code broke it: build the fix
+
+Only for `code_broke`, and only when you have the commit and the line. One cause, one fix: put back what the change dropped or broke, the way this codebase already sends tracking. Read the `implement` skill (`../implement/SKILL.md` from this skill's folder) for how a fix is built and checked: its sections 2 to 4 apply as written, with the issue's event as the one item and the default branch as the base.
+
+- The smallest change that makes the event (or the property) send again, at the moment and with the values its plan entry says. No refactors, nothing unrelated. Keep the event's `fires_at` true to the calls you write.
+- Run `validate` and `scan` with `base` set to the default branch, and fix until both pass. Never change the rules to make them pass.
+- Give the `verifier` agent the diff, the event's plan entry and what broke it (the commit and the line), as implement does. Wait for it. Apply its blockers, at most two rounds. Never call the `verdict` tool yourself.
+- When the fix needs a choice only a person can make (two ways to put it back, a platform you can't tell should send it), don't build it: undo your edits, and ask that one question in `check.json` (below). The person's answer comes back in `earlier` on the next check, and that run builds it.
+
+Write `.datalyze/checks/fix.md`: what the fix changes, in two to five plain lines, naming files and lines. The pull request shows it. Leave the work list, the branch and the commit to the action.
+
+## 7. Write `check.json`
 
 Write `.datalyze/checks/check.json`:
 
@@ -82,6 +93,7 @@ Write `.datalyze/checks/check.json`:
 - `evidence`: up to 12 items, each `{ kind, ref, note }`. `kind` is `commit` (the sha), `pr` (its GitHub link), `file` (`path:line`) or `query` (what you asked and over which days). Every number in the summary comes from a query here.
 - `related_pr`: `{ number, url, merged_at, live_at }` for `already_fixed` (the change that put it back) and, when there's one, the change that broke it.
 - `suggest`: `"expected"` or `"new_normal"` for `real_change`; `"stop_watching"` or `{ "watch_instead": "<event>" }` for `changed_on_purpose`; otherwise null.
-- `question`: only for `unsure`: `{ "text": "...", "options": [{ "label": "...", "recommended": true }, { "label": "..." }] }`, at most four options and one recommended. Any other verdict has none.
+- `question`: for `unsure`, and for `code_broke` when the fix needs a choice first (step 6): `{ "text": "...", "options": [{ "label": "...", "recommended": true }, { "label": "..." }] }`, at most four options and one recommended. Any other verdict has none.
+- `repo_kind`: how the code with the call ships: `web` (a site or web app), `server` (a backend or job) or `mobile` (iOS, Android, React Native, Flutter). Data Alerting waits longer for a mobile fix to reach people.
 
-Leave out `id`, `repo`, `head` and `run_id`: the run adds them. Datalyze reads only this file; nothing you say elsewhere reaches the person.
+Leave out `id`, `repo`, `head`, `run_id` and `pr`: the run adds them, and opens the pull request from your fix. Datalyze reads only this file; nothing you say elsewhere reaches the person.
