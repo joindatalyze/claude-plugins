@@ -42,7 +42,7 @@ Write nothing yet. Go end to end, as `event-check.md` says:
 **Caused by the change, or already there.** Split each card's problems in two:
 
 - **Caused by this change** (it moved the call, added a path without it, made a value nullable, changed a type): these become proposal items as below, and they decide the status. A change that makes a value nullable (a new optional chain, a value now read before it loads) is caught on the code side of C8 and is a change item, even though the data can't show it yet.
-- **Already there** (true on the base too): `existing` items, written in full like any item so they can be built, with `"existing": true`. They never fail the status; the reviewer picks Fix in this PR or Leave for the audit. To tell the two apart, run the code checks on the base's version of each call (`git show $(git merge-base <base> HEAD):<file>`).
+- **Already there** (true on the base too): `existing` items, written in full like any item so they can be built, with `"existing": true`. They never fail the status; the reviewer picks Fix in this PR or Leave for the audit, and each carries your `recommended` (`fix` or `leave`, see `proposal-format.md`), which Approve follows when the reviewer picks nothing. To tell the two apart, run the code checks on the base's version of each call (`git show $(git merge-base <base> HEAD):<file>`).
 
 **Could carry more:** on reached core, money, onboarding, identity and funnel events the change touches directly (not `indirect` ones), at most two C10 suggestions each, as proposal questions ("Add `coupon_applied` to `checkout_completed`?"), each with its question and the value at the call site. Skip any `decisions.yaml` already skipped.
 
@@ -67,7 +67,7 @@ No change, extend, modify, deprecate, new. Stop at the first that fits. A new ev
 1. **Verdict.** One line: `No tracking change needed`, or what the proposal changes and asks.
 2. **Changes.** Per item: the event, the kind of change, breaking or not, the question it answers.
 3. **Existing events checked.** A short table of the events the change reaches: the event, then ✓ (ok), ✗ (problem), ◦ (suggestion) or – (not measured, or left out of an `indirect` card) for each of the ten checks, and one line under it for each ✗. Every event with a ✗ in full; past 20 events, count the rest ("41 more events checked, no problems: see Datalyze"). No unrelated events.
-4. **Already wrong in events this change touches.** Each `existing` item: what's wrong, the evidence, and that the reviewer can fix it in this pull request or leave it for the audit. It doesn't block the merge.
+4. **Already wrong in events this change touches.** Each `existing` item: what's wrong, the evidence, your recommendation (fix it in this pull request, or leave it for the audit) and why. It doesn't block the merge.
 5. **Breaking changes.** What each affects and the migration (`replaced_by`, dual-fire date).
 6. **Open questions.** Each with options the person can pick in the Datalyze UI and your recommendation. Never ask them to send you something, run something, or change a setting ("send that excerpt", "raise the budget").
 
