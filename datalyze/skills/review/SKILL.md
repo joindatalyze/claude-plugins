@@ -5,7 +5,7 @@ description: Decide what analytics tracking a code change needs, with Datalyze, 
 
 # Review
 
-The job is to say what a change needs for tracking, and nothing more. Most changes need nothing, and "no tracking change needed" is a good result. Breaking an existing event is worse than missing a new one, so the existing events come first.
+The job is to say what a change needs for tracking: what it breaks, and everything that would help the team understand what it adds. A change with nothing a person does or sees (a refactor, styling, copy, tooling) needs nothing, and "no tracking change needed" is a good result. A change that adds or changes a feature gets every event and property its questions need, each marked recommended or optional, and the person decides. Breaking an existing event is worse than missing a new one, so the existing events come first.
 
 Review doesn't edit code or the plan, with one exception: where the reached events fire (`fires_at`), which describes the code and needs no one's approval (step 2). It writes a proposal; `implement` builds it once a person approves.
 
@@ -45,14 +45,26 @@ Write nothing yet. Go end to end, as `event-check.md` says:
 - **Caused by this change** (it moved the call, added a path without it, made a value nullable, changed a type): these become proposal items as below, and they decide the status. A change that makes a value nullable (a new optional chain, a value now read before it loads) is caught on the code side of C8 and is a change item, even though the data can't show it yet.
 - **Already there** (true on the base too): `existing` items, written in full like any item so they can be built, with `"existing": true`. They never fail the status; the reviewer picks Fix in this PR or Leave for the audit, and each carries your `recommended` (`fix` or `leave`, see `proposal-format.md`), which Approve follows when the reviewer picks nothing. To tell the two apart, run the code checks on the base's version of each call (`git show $(git merge-base <base> HEAD):<file>`).
 
-**Could carry more:** on reached core, money, onboarding, identity and funnel events the change touches directly (not `indirect` ones), at most two C10 suggestions each, as proposal questions ("Add `coupon_applied` to `checkout_completed`?"), each with its question and the value at the call site. Skip any `decisions.yaml` already skipped.
+**Could carry more:** on every reached event the change touches directly (not `indirect` ones), any tier, every C10 suggestion with a question behind it (`event-check.md`, "Could carry more"), as proposal questions ("Add `coupon_applied` to `checkout_completed`?"), each with its question, where the value comes from, and `recommended` on Yes when it answers the change's goal or a core question, on No when it's optional. Skip any `decisions.yaml` already skipped. A property the questions below need on a reached event is a suggestion or an `extend` item, whichever reads better: never both.
+
+**The questions the change raises** (`analysis_questions`, `proposal-format.md`). For every feature in the feature map that a person uses (not a refactor, a fix or copy), write the questions a product manager or analyst would ask about it in its first month (`what-to-track.md`, "Start from the questions"): is it used and by whom, does it work (for anything ordered or recommended, does the order beat the alternative), where do people drop off (what was shown against what was acted on), what do people get out of it, and what changed against the old version. Apply the patterns (`what-to-track.md`, "Patterns to apply"): a feed or ranked list, media, an immersive surface, personalisation, a fallback. Then work out what answers each question. That is what step 3 proposes.
+
+The patterns are a checklist, not a hint. For every feature map entry that is a feed or ranked list, the proposal (items, suggestions, or events already in the plan) covers all of these, and each `analysis_questions` entry names which one answers it:
+- `position` on every event about an item in the list.
+- What ordered the list (`feed_version`, algorithm, seed), and which path ran when there's a fallback.
+- A shown event (`<item>_shown`, once per item per visit), so shown against acted-on is a ratio. Recommended when the change is about the order or the list is the feature; optional otherwise.
+- For a feed you swipe, a player or a reader: a visit summary when the visit ends (items shown, started, completed, total seconds, deepest position). Optional unless the change is about engagement on that surface.
+
+Leave one out only when the plan already has it or it's on the "Never propose" list, and say which in the entry's `reason`.
 
 ## 3. Decide each item, in this order
 
-No change, extend, modify, deprecate, new. Stop at the first that fits. A new event must pass the question test, have no near-duplicate in the plan, come with its pair if the action can fail, and fit the budget, with a written reason for each event past it.
+Propose everything the questions and the checks need, each shaped by the first of these that fits it: no change, extend, modify, deprecate, new. The order picks the shape of each item; it doesn't limit how many there are. There is no count of new events or properties, and a `budget` in `_conventions.yaml` is ignored. A new event must pass the question test, have no near-duplicate in the plan, and come with its pair if the action can fail.
+
+- **Recommended or optional** (`what-to-track.md`): every item that isn't `existing` carries `recommended`: `fix` (build it) for core actions, money, onboarding, identity, anything this change breaks, and what answers the change's own goal; `leave` (optional) for depth and nice-to-know, with the trade-off in its `summary`. Optional items start as Leave as is in Datalyze, and Approve builds only the recommended ones, so propose an optional item whenever a real question needs it. When you're not sure, make it optional.
 
 - **A new thing a person can do** (an export button, a new way to share) gets an item or a visible question with your recommendation. Never a buried note.
-- **Decide the feature map entry by entry,** with "What deserves an event" in `what-to-track.md`: core actions, onboarding screens, money, state changes, server outcomes and the start of each flow that can fail are tracked; the rest says why not. Shape the events the map needs as a set, not one at a time: one event with `entry_point` for an action reached from several surfaces, one outcome event with `status` for its failure states, a start and an outcome for each flow that can be abandoned. A state is usually a value on an event (`status`, `result_count = 0`) or not tracked, rarely an event of its own. The budget still holds: past it, each new event carries `budget_reason`, and a core action has one by being core.
+- **Decide the feature map entry by entry,** with "What deserves an event" in `what-to-track.md`: core actions, onboarding screens, money, state changes, server outcomes and the start of each flow that can fail are tracked; the rest says why not. Shape the events the map needs as a set, not one at a time: one event with `entry_point` for an action reached from several surfaces, one outcome event with `status` for its failure states, a start and an outcome for each flow that can be abandoned. A state is usually a value on an event (`status`, `result_count = 0`), rarely an event of its own. `not_tracked` is only for the "Never propose" list or an entry whose questions the plan's events already answer: anything else a question needs is an item or a suggestion, optional when it isn't core.
 - **A rename or deprecation** comes with its replacement event fully written in the same proposal, and a `dual_fire_until` date. A `replaced_by` pointing at an event nobody proposed can't be built.
 - **Legacy problems** outside the reached events aren't yours. Leave them to the audit. Inside the reached events, they are `existing` items (step 2).
 - **If the change already edits the plan correctly,** there is nothing to propose for that item. List it as checked.
@@ -67,11 +79,12 @@ No change, extend, modify, deprecate, new. Stop at the first that fits. A new ev
 **`.datalyze/report.md`,** short, for the pull request comment. The Datalyze action posts it and doesn't commit it.
 
 1. **Verdict.** One line: `No tracking change needed`, or what the proposal changes and asks.
-2. **Changes.** Per item: the event, the kind of change, breaking or not, the question it answers.
-3. **What the change adds.** When `feature_map` has entries: a short table, one row each, with the entry, its kind and its decision (the event that tracks it, the open question, the existing event that covers it, or "not tracked" and why). Past 25 rows, group the not-tracked ones in one line each by reason.
-4. **Existing events checked.** A short table of the events the change reaches: the event, then ✓ (ok), ✗ (problem), ◦ (suggestion) or – (not measured, or left out of an `indirect` card) for each of the ten checks, and one line under it for each ✗. Every event with a ✗ in full; past 20 events, count the rest ("41 more events checked, no problems: see Datalyze"). No unrelated events.
-5. **Already wrong in events this change touches.** Each `existing` item: what's wrong, the evidence, your recommendation (fix it in this pull request, or leave it for the audit) and why. It doesn't block the merge.
-6. **Breaking changes.** What each affects and the migration (`replaced_by`, dual-fire date).
-7. **Open questions.** Each with options the person can pick in the Datalyze UI and your recommendation. Never ask them to send you something, run something, or change a setting ("send that excerpt", "raise the budget").
+2. **Changes.** Two short lists, Recommended then Optional. Per item: the event, the kind of change, breaking or not, the question it answers.
+3. **Questions this change raises.** Each of `analysis_questions` in one line, with what answers it.
+4. **What the change adds.** When `feature_map` has entries: a short table, one row each, with the entry, its kind and its decision (the event that tracks it, the open question, the existing event that covers it, or "not tracked" and why). Past 25 rows, group the not-tracked ones in one line each by reason.
+5. **Existing events checked.** A short table of the events the change reaches: the event, then ✓ (ok), ✗ (problem), ◦ (suggestion) or – (not measured, or left out of an `indirect` card) for each of the ten checks, and one line under it for each ✗. Every event with a ✗ in full; past 20 events, count the rest ("41 more events checked, no problems: see Datalyze"). No unrelated events.
+6. **Already wrong in events this change touches.** Each `existing` item: what's wrong, the evidence, your recommendation (fix it in this pull request, or leave it for the audit) and why. It doesn't block the merge.
+7. **Breaking changes.** What each affects and the migration (`replaced_by`, dual-fire date).
+8. **Open questions.** Each with options the person can pick in the Datalyze UI and your recommendation. Never ask them to send you something, run something, or change a setting ("send that excerpt", "raise the budget").
 
 Then stop.
