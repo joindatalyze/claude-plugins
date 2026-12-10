@@ -68,7 +68,7 @@ Only for `code_broke`, and only when you have the commit and the line. One cause
 
 - The smallest change that makes the event (or the property) send again, at the moment and with the values its plan entry says. No refactors, nothing unrelated. Keep the event's `fires_at` true to the calls you write.
 - Run `validate` and `scan` with `base` set to the default branch, and fix until both pass. Never change the rules to make them pass.
-- Give the `verifier` agent the diff, the event's plan entry and what broke it (the commit and the line), as implement does. Wait for it. Apply its blockers, at most two rounds. Never call the `verdict` tool yourself.
+- Give the `verifier` agent the diff, the event's plan entry and what broke it (the commit and the line), as implement does, in the foreground. Wait for it. Apply its blockers, at most two rounds. Its answer must end with a `Verdict:` line and a call to its `verdict` tool: if it didn't make that call, ask it again to record its result. Without that record the fix opens as a draft, however the verifier judged it. Never call the `verdict` tool yourself.
 - When the fix needs a choice only a person can make (two ways to put it back, a platform you can't tell should send it), don't build it: undo your edits, and ask that one question in the answer (below). The person's answer comes back in `earlier` on the next check, and that run builds it.
 
 Write `.datalyze/checks/<id>.fix.md` (the check's id): what the fix changes, in two to five plain lines, naming files and lines. The pull request shows it. Leave the work list, the branch and the commit to the action.
