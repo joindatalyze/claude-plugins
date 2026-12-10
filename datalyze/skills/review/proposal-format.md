@@ -54,6 +54,12 @@
       }
     }
   ],
+  "feature_map": [
+    { "kind": "action", "name": "Export a report from the toolbar", "where": "app/reports/toolbar.tsx:41", "items": ["p1"] },
+    { "kind": "surface", "name": "Export dialog", "where": "app/reports/export-dialog.tsx:12", "events": ["report_exported"] },
+    { "kind": "action", "name": "Pick columns in the export dialog", "where": "app/reports/export-dialog.tsx:58", "questions": ["q1"] },
+    { "kind": "state", "name": "Export failed toast", "where": "app/reports/toolbar.tsx:47", "not_tracked": "report_exported already carries status = failed with failure_reason." }
+  ],
   "questions": [
     {
       "id": "q1",
@@ -84,6 +90,7 @@
 - **`breaking: true`** for anything that changes what past data means. A changed firing moment's `changelog` starts with `SEMANTICS:`.
 - **`evidence`:** at least one `{ "code", "quote" }` with the line quoted exactly, or `{ "data": { "tool", "query", "result" } }`.
 - **`budget_reason`:** on each new event past the budget.
+- **`feature_map`:** everything the change adds (SKILL.md, step 2), one entry each: `kind` (`surface`, `action`, `flow`, `state`, `journey` or `server`), `name` in product words, `where` (`file:line` where it starts; a journey may leave it out), and its decision: `items` (ids of the items that track it), `questions` (ids of the questions that ask about it), `events` (events in the plan that already cover it unchanged), or `not_tracked` (one line, why it needs nothing). `items`, `questions` and `events` can go together; `not_tracked` stands alone. `[]` when the change adds nothing a person sees and no server outcome. Required on every proposal you write.
 - **`questions`:** each offers options the person can pick in the UI, with `recommended` the index of yours. `item` links it to an item, or is null. A C10 property suggestion ("Add `coupon_applied` to `checkout_completed`?") is a question with `"suggestion": true` and `item: null`: at most two per event, never one `decisions.yaml` skipped. Its event's card links it: `could_carry` is `{ "result": "suggestion", "why": "…", "suggestions": ["q2"] }`, the ids of that event's suggestion questions. A suggestion never holds the status. When one option means "don't build the item" (Put back the old behaviour, Leave it out of this pull request), set `"rejects"` to that option's index: picking it marks the item rejected in the UI and in the action, so the answer and the item's decision never disagree.
 - **`checked`:** every event `reach` lists, and any other the change reaches. An event the change leaves alone (a shared helper changed, its call untouched) can be `{ "name", "why", "unaffected": true }`, with `why` saying what you checked. Otherwise, a card for every event the change reaches, problems or not, in the audit's card format (`../audit/audit-format.md`, "Cards"), with `name` and `why` (one line, as before) on top. A card for an event `reach` lists as `uses_changed_file` can have `"indirect": true` and leave out `name_accurate`, `name_clear` and `could_carry`; `check_proposal` refuses `indirect` on an event the change reaches directly. Every `problem` names the item that fixes it (`item`) or says why there is none (`not_an_item`).
 - **`existing: true`:** an item for a problem that was there before this change (true on the merge-base, or seen in today's data). Written in full like any item, so it can be built. It never holds the status, and the reviewer picks Fix in this PR or Leave for the audit. Never write `decision` on it yourself.
