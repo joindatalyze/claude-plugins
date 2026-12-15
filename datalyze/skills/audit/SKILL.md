@@ -44,7 +44,7 @@ Call `snapshot` with `audit: true` once, here, for the whole run. It collects ev
 **On the first audit, write the first plan now,** so `match` compares against a real plan and every area has its file:
 
 - **The tracking profile** (`profile-format.md`). Run `scan` until it finds every call you found in step 3. Anything left it can't read goes in the report as a blind spot, with why.
-- **One area file per product area,** from the map.
+- **One area file per product area with events,** from the map. An area the map gives no events (`"events": []`) gets no area file and no card file: its subagent does step 7 only, and the events it proposes come into the plan with the fix. Datalyze counts it as finished once its step-7 file is written.
 - **Every event entry says when it fires,** when it doesn't, and the boundary, from the code you read. Example values come from the code's literals and the snapshot's top values. `UNCONFIRMED` only where the code really has no literal and the data shows none, and each becomes an open question. A gap ("there is no event for X") is a finding, never a description.
 - **Every event says where it fires (`fires_at`),** as below.
 - **A closed set goes in `values:`** (`event-structure.md`): every value the code can send, read from its union type, switch or fixed list. `example` stays a sample. Never put a partial list (some slugs, some pages) in `values:`; verification and the PR check fail any value outside it.
