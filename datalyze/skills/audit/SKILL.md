@@ -11,7 +11,7 @@ The formats this skill writes are in the files next to it: `profile-format.md`, 
 
 ## 1. Get the knowledge
 
-Call the `knowledge` tool. It checks the team's Datalyze licence and returns the six knowledge files. Read all of them before anything else. If the licence is inactive, say so in one line and stop.
+Call the `knowledge` tool. It checks the team's Datalyze licence and returns the seven knowledge files. Read all of them before anything else. If the licence is inactive, say so in one line and stop.
 
 ## 2. Read what the team has
 

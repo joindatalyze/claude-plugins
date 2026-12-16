@@ -1,0 +1,105 @@
+---
+name: design
+description: Design analytics tracking for a product or a feature with Datalyze (Design events), and write the design a person edits and approves. Studies the code, maps every area, decides what each needs, checks the SDK setup layer by layer, and has the verifier review the design cold. Use for "design our tracking", "what should we track", "design events for the checkout", "plan the tracking for this feature", "we have no analytics yet, what do we need", or when Datalyze starts a design run. Works on the whole product, one feature, or a few named changes. Never for a branch or a pull request: what a change needs is the review skill's.
+---
+
+# Design
+
+A design says what a product, or one feature of it, should track, and how the SDK under it should be set up. A person asked for it: the whole product, a feature, or a few changes they named. It works like the audit without the diagnosis: map the product, write the questions each feature raises, design the events that answer them, check the setup, have the verifier try to break it, run the rules, and show it. It reads no analytics data and never changes product code or the plan's events: the person edits the design, presses Build it, and `implement` builds it.
+
+The format this skill writes is in `design-format.md`, next to it. A design is a proposal (`../review/proposal-format.md`) with a few fields added, so read that file too.
+
+Steps 4 and 7 are the audit's own steps, shared word for word so the two never drift. Read them as written, with these words swapped: "the audit" or "an audit" is this design run; `assemble_audit` is `check_design`, and "fails its 'Map every event' step" means `check_design` refuses it; "the first plan or the where-it-fires pull request" is the design's build; "findings" are the design's rows, and "C10 suggestions" are rows that add a property to an event the plan has; a "card file" is the area's design file (`.datalyze/cache/design/<area>.json`). `match` isn't called in a design. One more difference in step 7: when the person asked for a feature or named a change, an action the map marks `not_tracked` that the request covers is decided again, as the person now wants it.
+
+## 1. Get the knowledge
+
+Call the `knowledge` tool with `job: "design"` and read all of it, `sdk-setup.md` above all. If it refuses the design or the licence is inactive, say so in one line and stop.
+
+## 2. Read what the team has
+
+Read `.datalyze/context.md`, `.datalyze/decisions.yaml` if it's there (binding, never asked again), `.datalyze/config.yaml`, the plan with the `registry` tool (`name` or `area` for one part at a time, never the YAML files), and the product map with `registry` and `product_map: true`. Events that send today, in the plan or from a call that reaches the analytics tool, keep their names: the data holds them. A design adds to the plan; it doesn't diagnose it. A `_map/` folder in the registry is from an older Datalyze version: never read it.
+
+**The request.** The prompt gives the scope: `product` (the whole product), `feature` (the areas it names) or `changes` (a few things the person listed), and the person's words. When there's no prompt from Datalyze, ask for nothing: design the whole product if the plan has no events yet, else the feature the person named.
+
+**The number.** The design file is `.datalyze/designs/design-<n>.json`, `n` one more than the highest there (or the one the prompt gives). On a laptop, leave it uncommitted in the working tree.
+
+**An open audit.** When the repo has a `datalyze/audit` branch (`git branch -a`: locally, or only as `remotes/origin/datalyze/audit`), read its audit file from the repo's root: `git show <branch>:./<registry>/../.datalyze/audit.json`, `<branch>` being `datalyze/audit` or `origin/datalyze/audit` (the `./` is needed for a path with `..`), and its findings' `proposed_events`. An event it already proposes isn't proposed again: the feature map entry says so in `not_tracked` ("proposed by the open audit, F3").
+
+**Linked repos.** When `.datalyze/cache/siblings/` has other repos' plans (`index.json` lists them), an event one of them defines is theirs: never propose it here. The entry that needs it names the owner in `not_tracked`.
+
+**Starting fresh.** Unless you're carrying on, clear what an earlier run left in `.datalyze/cache/`: the whole `design/` folder, `event-map/`, `event-map.json`, `areas.json` and `untracked/`. The design and the audit share the map files, and an old area file would be read as this design's. When `.datalyze/cache/cards/` holds a stopped audit's cards, clearing them ends that audit's carry-on: say so and ask the person before going on.
+
+**Carrying on.** When the prompt says a design stopped part-way, or `check_design` lists areas left, don't redo the rest or clear `.datalyze/cache/`: keep `areas.json`, `event-map.json` and every file under `untracked/` and `design/`, do the areas listed (each one subagent, as in step 6), then steps 8 to 10. `check_design` with the design's path lists what each area still lacks, even before the design file exists.
+
+## 3. Read what exists
+
+Run `scan`, then search by hand, per app in a monorepo: every track, identify, reset and alias call, every user-property write, the SDK packages and their versions in each manifest, every init call, every wrapper, the server client, environment checks, a consent banner, and any proxy rewrite. Every call you find must be one `scan` sees. When it misses some (a helper the profile doesn't know), don't edit the tracking profile: a design writes no plan file but the map, which code writes. Put the helper in the `wrapper` layer's evidence, say in its `build` that the build adds it to the profile (`../audit/profile-format.md`), and work from your own reading for those calls. These are the layers of `sdk-setup.md`, and step 5 judges them.
+
+Read each helper the calls go through to its end. One that sends nothing (a no-op, console output only, development only) isn't tracking: its calls are untracked actions for step 7, the wrapper layer is `partial` with the helper as evidence, and its `choice` says to wire it to the SDK or replace it, never to keep a second helper beside the new one. Several names for one action through such helpers become one event with a property for where it starts.
+
+## 4. Understand the codebase and map every event
+
+**The scope.** A whole-product design maps every area, as below. A feature design maps the areas it names and the areas one step around them (where people come from, where they go next), and only those go in `areas.json`. A changes design maps the areas its changes touch.
+
+Work out the product areas (what the product does: Audits, Billing, Checkout; never folder names), the services and how they talk (client to API to handler to job), and every place a user action can start (buttons, routes, deep links, APIs, jobs). **Areas come from what the product does, not from where events are.** Walk the pages and routes, the API handlers, the server actions, the jobs and webhooks, and any MCP server, CLI or SDK the repo ships. A part of the product with no events at all is still an area, and usually the one that needs the most work. Never fold a product the repo ships into another area because it has few events, and never skip it because nothing tracks it.
+
+For each area, list its actions in the map: every action a person can take there and every outcome the server reaches without them (a job finishing or failing, a webhook handled, an email sent), each with where it starts (`file:line`), its tier (core, money, onboarding, identity, state change, other) and the events that cover it, or none. Then list what else the area shows a person, each as an entry with its `kind` (an action's is `action`, the default): every **flow** with more than one step (`flow`), every **state** that changes what the person sees, such as empty, error, limit reached, plan-gated or first time (`state`), and every **journey** that starts here and crosses into other areas, such as signup to first export (`journey`, in the area where it starts, `where` its first step). Server outcomes are `server`. A part of the product with no events at all gets the same full list: that's where a whole feature goes untracked. This list is what step 7 works from.
+
+Then map each event, as `event-check.md` says: every call site, what triggers it (`scan` gives each JS or TS call's `within`, `component`, `trigger` and `after`; read one level up and down from there), which side sends it, where each property's value comes from and, path by path, whether each property means something there (`event-check.md`, "Only when"), its funnel, its tier (core, money, onboarding, identity, funnel or other), and every place the same action happens that doesn't send it. `match` dates each call from git for the seven-day rule.
+
+**Write the map to `.datalyze/cache/event-map.json` on every audit, before step 5 and before any subagent starts.** A map kept only in your head, or only in subagents' heads, isn't one: Datalyze checks the file, and a run without it fails its "Map every event" step. One entry per area, the same slugs as `areas.json`, each with its actions and its events: `{ "areas": [{ "area": "billing", "actions": [{ "action": "Reader pays for Pro", "where": "app/checkout/checkout-form.tsx:41", "tier": "money", "events": ["checkout_completed"] }, { "action": "Card declined message", "kind": "state", "where": "app/checkout/checkout-form.tsx:88", "tier": "money", "events": ["checkout_completed"] }], "events": [{ "name": "checkout_completed", "calls": [{ "where": "app/checkout/checkout-form.tsx:52", "side": "client", "trigger": "Pay clicked" }], "properties": { "amount_cents": "order.total" }, "funnel": "checkout", "tier": "money", "missing_from": [] }] }] }`. An area with no events keeps its actions and `"events": []`. When each area's subagent maps its own area in more detail, it writes that to `.datalyze/cache/event-map/<area>.json` as well; the overall file is still written first. When carrying on, keep the map that's there and add to it. You don't commit these files: `assemble_audit` saves the map, with step 7's decisions, as the plan's `_product_map.yaml` (a whole-repo audit every area, a scoped one only its own), and Datalyze sends it up with the first plan or with the where-it-fires pull request. Never edit `_product_map.yaml` yourself.
+
+Unless you're carrying on, clear `.datalyze/cache/untracked/` (an earlier run's answers). **Before any area's work starts, write the list of areas to `.datalyze/cache/areas.json`:** `{ "areas": [{ "area": "billing", "name": "Billing" }] }`, one entry per area, its `area` the slug its plan file, card file and step-7 file use (lowercase, hyphens). Datalyze reads this list to tell what a run that stopped part-way still has to do, so write it as soon as the areas are known, before the first plan or any subagent, and keep it to the areas you will really do: an area dropped later comes off it.
+
+## 5. Foundation, identity, naming and tool settings
+
+From step 3's reading and `sdk-setup.md`, one `foundation` entry per layer per app: `sdk`, `init`, `wrapper`, `identity`, `server_client`, `environments`, `consent`, `proxy`. Each is `present`, `partial` or `missing`, with its evidence (`file:line`). A partial or missing layer gets the recommended `choice` (the SDK the repo already uses, else the one `.datalyze/config.yaml` names; the framework's env var convention; one wrapper per side), what the build writes (`build`, `files`) and the steps only a person can do (`checklist`: DNS, hosting env vars, tool settings, an app release). A layer the person must decide gets a question in group `foundation`, recommended answer pre-picked.
+
+- **Identity** comes from the auth code: where sign-up, sign-in and sign-out happen, the stable id each has, and which id a server event could send as. Never an email as the id.
+- **Naming:** the convention the existing events follow, else the one `_conventions.yaml` holds. A repo with no events and a convention nobody picked gets one question in group `naming`, the style recommended.
+- **Tool settings:** one `tool_settings` entry per setting in `sdk-setup.md`'s table, by the key in brackets there (`pageviews`, `pageleave`, `autocapture`, `person_profiles`, `replay`, `heatmaps`, `surveys`, `persistence`, `debug`), with what the code has `now` (or `not in <tool>` when the tool has no such setting) and the `recommended` value. Settings the person might change share one question in group `tool`.
+
+Write these to `.datalyze/cache/design/_design.json` now (`design-format.md`, "Assembling"), before any area's work, so a stopped run keeps them.
+
+## 6. Design area by area
+
+Give each area in `areas.json` to a subagent, one after another in the foreground, never in the background: the area's name and slug, its entry in `.datalyze/cache/event-map.json`, the design's number, the foundation's sides (which apps have a server), the existing events and the linked repos' event names, this step's instructions, step 7's, and `design-format.md`. Each subagent calls `knowledge` with `job: "design"` itself, and then:
+
+1. **Writes the questions** for each feature in the area (`what-to-track.md`, "Start from the questions"): what a product manager or analyst would ask in its first month. Each becomes an `analysis_questions` entry with an id (`<area>-aq1`).
+2. **Decides what isn't tracked,** as step 7 says, and writes `.datalyze/cache/untracked/<area>.json`.
+3. **Designs the rows** (`design-format.md`, "Rows"): one item per event step 7 proposes, and one per property a question needs on an existing event. Each names the questions it answers (`answers`), its `side`, its drafted `fires_at` from the code, and its evidence quoted from the line it will fire at. Outcomes the server reaches (a payment, a webhook, a job) are `side: server` when the product has a backend. Shape them by `event-structure.md` and the team's naming; complete `values:` for every closed set; no personal data in any property.
+4. **Writes the area's file,** `.datalyze/cache/design/<area>.json`, as soon as it's done: its items, questions, analysis questions and feature map entries, every id starting with the area's slug.
+5. **Answers with lines, not the file:** one per row (`<id> add <event>: the question it answers, side, file:line`), one per skip (step 7's line), one per question it asks.
+
+Don't read the area files back yourself: work from the lines. That keeps your context small enough for a whole product.
+
+## 7. What isn't tracked, and what needn't be
+
+**What isn't tracked** is decided area by area, by the subagent that read the area's code, from the area's actions in the map (step 4). First write, for each feature in the area, the questions a product manager or analyst would ask about it (`what-to-track.md`, "Start from the questions"), and apply the patterns there (a feed or ranked list, media, an immersive surface, personalisation, a fallback): they decide what an untracked action needs, and what a tracked one is missing (C10 suggestions, as many as have a question behind them, on any tier). Then go through every action that no event covers, one at a time, and decide it with "What deserves an event" and "Recommended or optional" in `what-to-track.md`. An action the product map already marks `not_tracked` was left out on purpose, by an earlier audit, a reviewer or the team: skip it again with the same reason, unless the code around it changed what it does.
+
+- **Proposed:** every untracked action that list names (sign-up and login, each onboarding screen, the first value moment, each core action that creates, changes, uses, exports, shares or invites, each state change, every money outcome, every server outcome with no person present, and the start of each flow that can fail or be abandoned) gets a proposed event, recommended, however many that is. Every other untracked action a question needs (an impression on a feed, a visit summary, scroll depth, a settings change) gets one too, optional. There is no count (`what-to-track.md`, "No count"). Shape them by the same rules: one event with a property over several (`onboarding_step_completed` with `step` only where the screens aren't onboarding; `invite_sent` with `entry_point`), outcomes with `status` and `failure_reason`, names in the team's convention. Every event you propose names the question it answers that no other event can.
+- **Not proposed:** only an untracked action on the "Never propose" list, or one whose questions events already in the plan answer, with the reason in one line. When you aren't sure, propose it as optional.
+
+A flow, state or journey with no event is decided the same way, by the same rules: a flow that can fail or be abandoned gets its start and outcome; a state is usually a value on an event that's there or proposed (`status = failed`, `result_count = 0`), so propose that property or skip it with the reason, and only rarely an event of its own; a journey is covered when each of its steps is, so skip it naming the events that cover it, or propose what's missing.
+
+The subagent answers one line per untracked action: `propose <event>: <action>, tier, the question it answers, file:line`, or `skip <action>: reason, file:line`. Every untracked entry in the area's list (each one with `"events": []`, whatever its kind) gets one of the two, with the same `action` words and `where` as the map, so the two can be matched: `assemble_audit` refuses an audit where an untracked entry of the map has no decision in its area's file. It also writes them to `.datalyze/cache/untracked/<area>.json`: `{ "area": "billing", "untracked": [{ "action": "…", "where": "file:line", "decision": "propose", "event": "invoice_paid", "reason": "the question it answers" }, { "action": "…", "where": "file:line", "decision": "skip", "reason": "…" }] }`, with `"untracked": []` when every action in the area already has an event. An area without this file counts as not looked at, and the run isn't finished until every area in `areas.json` has one.
+
+In a design, each proposed event becomes a row (step 6), and each skip becomes the matching feature map entry's `not_tracked`. There are no findings and no drop candidates: what's tracked today stays as it is.
+
+## 8. Have the verifier try to break the design
+
+First assemble: call `check_design` with the design's path and `assemble: true`. It writes the design file from `_design.json` and the area files, and checks it. The problems it lists before any verifier round has run (no round has checked an area yet) are expected here. Then give the `verifier` agent one area at a time, run one after another in the foreground: the design file's path, the area's slug, and nothing about how you reached any of it; it reads the area's rows, questions and feature map entries from the file itself. Then one round for the foundation and tool settings. Name each round as the area (`Verify billing`, `Verify foundation`). It follows its design checklist (`agents/verifier.md`, "Checking a design") and records each round with `verdict`, `job: "design"`; `check_design` refuses a design with an area or the foundation no round checked.
+
+Act on each answer in the area files and `_design.json`, never in the design file itself (the next assemble writes over it): fix what it confirms, take out what it disproves, turn what it can't settle into a question with your recommendation pre-picked. Write in `_design.json`'s `verifier` what it changed and what it couldn't settle, one line each.
+
+## 9. Check the design
+
+Call `check_design` with `assemble: true` until it passes. It refuses a broken file, an area not finished, an untracked action with no decision, a question without a recommended answer, an added event that answers no question, a missing or partial layer with no choice, and any rule the plan would break with the design built in: the plan's own rules, run on a copy, with the design's events, their `fires_at` and the product map. Fix the files it names and call it again; never discard its problems, and never change a value only to get past it.
+
+After the verifier's rounds, run one short re-check round on what you changed because of them: `check_design` names the areas changed after their round. Give the verifier exactly those rows, as they read now and why they changed, and the areas to name in its `verdict`. Act on its answer, then `check_design` once more. There is one re-check round only: what changes after it is listed, and goes in the verifier's `unsettled`.
+
+When it passes, it saves the product map the design leaves in `_product_map.yaml`: what each new event will cover stays `proposed` until the build adds it. Never edit that file yourself.
+
+## 10. Tell the person
+
+Stop, and say in a few lines: the scope, how many rows (recommended and optional), the foundation layers to build, the questions waiting with their recommended answers, what the verifier changed, and that the design is at `.datalyze/designs/design-<n>.json`, ready to edit and build.
