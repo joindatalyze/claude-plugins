@@ -15,7 +15,7 @@ Call `knowledge` first. Then call `setup_verify` with no arguments. No `verify:`
 
 ## 2. What to verify
 
-The person names events (`checkout_completed`) or single properties (`signup_completed.plan`). If they say "everything" or an area, list what that is and confirm. Call `registry` for the plan entries. For each event, read its `fires_at`: each entry is one path to check (`event#0`, `event#1`, …). An event with no `fires_at` gets its places from `scan` and the code, as you would for the plan.
+The person names events (`checkout_completed`) or single properties (`signup_completed.plan`). If they say "everything" or an area, list what that is and confirm. Call `registry` for the plan entries, and `registry` with `product_map: true` and the area for the product map: its `flow` and `journey` entries name the walks the product has (signup to first export) and the events that cover each step, so build journeys along them. For each event, read its `fires_at`: each entry is one path to check (`event#0`, `event#1`, …). An event with no `fires_at` gets its places from `scan` and the code, as you would for the plan.
 
 **Plan them:** call `plan_verify` with the picks. It splits them in two, and you keep to its order:
 - **Checked from the data:** a path with `trigger: server` and no page (a reaper, a webhook, a pipeline step) is never a browser step. Don't open a page for it or list it as `couldnt_reach`: after the journeys, call `lookup_landed` with `data` set to these refs (and `since` the last deploy, when you know it). No rows in the window is `not_measured`, not a problem.
