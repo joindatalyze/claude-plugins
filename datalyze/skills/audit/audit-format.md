@@ -5,7 +5,7 @@
 **You never write `audit.json` by hand.** You write two kinds of working file in `.datalyze/cache/cards/` (never committed), and `assemble_audit` builds `audit.json` from them, `match`'s items and the snapshot:
 
 - **`<area>.json`, one per area** (at most 25 events; `checkout-1.json`, `checkout-2.json` for a bigger one; `unplanned.json` for events not in the plan): `{ "area": "checkout", "events": [ cards ], "property_suggestions": [ suggestions ], "property_conditions": [ conditions ] }`. Suggestion and condition ids only need to be unique in their file: `assemble_audit` numbers them S1, S2... and W1, W2... across the audit.
-- **`_audit.json`, one:** everything else in the example below except `items`, `health`, `snapshot_source`, `events`, `property_suggestions` and `property_conditions`, which the tool fills in. It adds `not_findings` (below), `dismissed` (the findings the verifier disproved), `incomplete_areas` when the run must stop with areas left, and on the first audit `baselined` (below).
+- **`_audit.json`, one:** everything else in the example below except `generated_at`, `items`, `health`, `snapshot_source`, `events`, `property_suggestions` and `property_conditions`, which the tool fills in (`generated_at` is the time `assemble_audit` ran, whatever `_audit.json` says). It adds `not_findings` (below), `dismissed` (the findings the verifier disproved), `incomplete_areas` when the run must stop with areas left, and on the first audit `baselined` (below).
 
 `_verified.json` beside them is the tools' own record of what each verifier round checked: never write or edit it.
 
