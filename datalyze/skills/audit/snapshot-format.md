@@ -7,7 +7,7 @@ What the analytics tool received, in one JSON file whatever the tool. The `snaps
   "tool": "mixpanel",
   "project": "2317312",
   "generated_at": "2026-10-20T05:30:00Z",
-  "window_days": 30,
+  "window_days": 14,
   "window_end": "2026-10-19",
   "queries": [
     { "id": "q1", "tool": "mixpanel", "query": "Insights: $all_events, total, 30d, breakdown $event_name", "ran_at": "2026-10-20T05:30:00Z" }
@@ -79,6 +79,6 @@ What the analytics tool received, in one JSON file whatever the tool. The `snaps
 
 ## From the full pull
 
-The `snapshot` tool with `audit: true` on Mixpanel or PostHog reads every record of the last 30 days and adds what only a full pull has; never write these fields by hand. `pull` marks it: `records`, `sampled` (events capped per day to fit in 3 hours, and the cap), `days_not_measured`, `counts_error` and `profiles_error` when those failed, and `sessions` (page views and sessions on web records, with `by_host`: the same per site). `users` has the profiles read and `new_per_day`, the profiles made each day (from Mixpanel `$created`, PostHog `created_at`); user properties carry `null_rate`, `empty_rate` and `placeholders` like event properties. Each event has `days` and `daily_status` (`complete`, `sampled`, `not_measured`) beside `daily`, and `double_firing` (`records`, `exact`, `rapid`, `precision`). Each property has `daily` (records, filled, blank per day; null when not measured), `value_shares` (each value's share per day, for 15 values or fewer), `type_counts`, `type_detail` and `top_counts`. `identity` adds `bad_ids`, `shared_ids`, `before_login` and `ids_per_person`. A day `not_measured` is unknown: never read its 0 in `daily` as nothing arriving.
+The `snapshot` tool with `audit: true` on Mixpanel or PostHog reads every record of the last 14 days and adds what only a full pull has; never write these fields by hand. `pull` marks it: `records`, `sampled` (events capped per day to fit in 3 hours, and the cap), `days_not_measured`, `counts_error` and `profiles_error` when those failed, and `sessions` (page views and sessions on web records, with `by_host`: the same per site). `users` has the profiles read and `new_per_day`, the profiles made each day (from Mixpanel `$created`, PostHog `created_at`); user properties carry `null_rate`, `empty_rate` and `placeholders` like event properties. Each event has `days` and `daily_status` (`complete`, `sampled`, `not_measured`) beside `daily`, and `double_firing` (`records`, `exact`, `rapid`, `precision`). Each property has `daily` (records, filled, blank per day; null when not measured), `value_shares` (each value's share per day, for 15 values or fewer), `type_counts`, `type_detail` and `top_counts`. `identity` adds `bad_ids`, `shared_ids`, `before_login` and `ids_per_person`. A day `not_measured` is unknown: never read its 0 in `daily` as nothing arriving.
 
 `data_query` adds to `queries` as it runs, never by hand: each of its queries as `dq1`, `dq2`, ... with `answer`, the rows it returned (`columns`, `rows`, `row_count`, `truncated`, `withheld`: personal values left out) or `{ "error": ... }` when it didn't run. `check_audit` holds a finding's numbers to the answers it cites.

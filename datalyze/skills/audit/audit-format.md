@@ -13,7 +13,7 @@
 {
   "kind": "install",
   "generated_at": "2026-11-03T09:12:00Z",
-  "snapshot_source": { "tool": "mixpanel", "project": "2317312", "window_days": 30, "generated_at": "2026-11-03T09:00:00Z" },
+  "snapshot_source": { "tool": "mixpanel", "project": "2317312", "window_days": 14, "generated_at": "2026-11-03T09:00:00Z" },
   "scope": null,
   "health": 72,
   "items": [ "every item from match, as match returns it: name, type, bucket, status, checks" ],
