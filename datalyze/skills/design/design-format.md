@@ -102,6 +102,7 @@ One entry per layer per app, every layer listed, present ones too:
 - **`state`:** `present`, `partial` or `missing`. Present and partial need `evidence`, a list of `file:line` (or `file:12-20`); partial and missing need `choice` and `build`.
 - **`question`:** the id of the question that asks about it, when the person decides.
 - **`checklist`:** steps only a person can do. Never a secret.
+- **`env`:** on an `init` layer that is partial or missing, the environment variables the init reads, in the framework's convention (`NEXT_PUBLIC_POSTHOG_KEY`, `VITE_MIXPANEL_TOKEN`), each `{ "name": "...", "value": "token" }` or `"host"`. Only the public project token and host; never a key that reads data. The Finish setup card shows each name with the value to copy.
 
 ## Tool settings
 
