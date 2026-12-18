@@ -1,6 +1,6 @@
 ---
 name: check
-description: Find the cause of a Data Alerting issue in the code, with Datalyze. Data Alerting saw an event stop, drop or spike, or a property go blank; this reads the check Datalyze wrote in `.datalyze/checks/<id>.json`, finds where the event is sent and what changed around it, looks at the issue's own data, and writes one verdict with evidence to `.datalyze/checks/<id>.answer.json`. A run can carry several checks from one alert run; each gets its own answer. When this repo's code broke it, it also builds the fix, checked by the verifier, which the Datalyze action opens as one pull request. Use when Datalyze runs a check (the prompt names the check file).
+description: Find the cause of a Data Alerting issue in the code, with Datalyze. Data Alerting saw an event stop, drop or spike, a property go blank, or an event a Tracking Agent design built never arrive; this reads the check Datalyze wrote in `.datalyze/checks/<id>.json`, finds where the event is sent and what changed around it, looks at the issue's own data, and writes one verdict with evidence to `.datalyze/checks/<id>.answer.json`. A run can carry several checks from one alert run; each gets its own answer. When this repo's code broke it, it also builds the fix, checked by the verifier, which the Datalyze action opens as one pull request. Use when Datalyze runs a check (the prompt names the check file).
 ---
 
 # Check
@@ -18,13 +18,34 @@ Call the `knowledge` tool with `job: "audit"`. If the licence is inactive, say s
 Read the check file the prompt names. What it holds:
 
 - `issue.unit`: `event:<event>`, or `prop:<event>:<property>` for a property on an event (`:` in a name is written `%3A`). `issue.event` and `issue.property` are the plain names.
-- `issue.condition`: `stopped`, `dropped` or `spiked`. `issue.first_broken` and `issue.last_broken`: the days, in `issue.time_zone`.
+- `issue.condition`: `stopped`, `dropped`, `spiked` or `never_arrived`. `issue.first_broken` and `issue.last_broken`: the days, in `issue.time_zone`. For `never_arrived`, `first_broken` is the day the event went live.
+- `issue.design`, for `never_arrived` only: the Tracking Agent design that built the event. `repo`, `n` (design #n), `pr` (its events pull request, when known), `merged_at`, `live_date`, `live_source` (`deployment`: a production deployment held the merge; `merge`: none was seen, so it was judged from the merge; `data`: none was seen, but another event of the same design had data from `live_date`, so the release was out; `version`: mobile, the first new app version), `mobile`, `live_version` and the event's `properties`. It can be null: then find the design from the plan's changelog (`ref: design-<n>`) and the events pull request that added the call.
 - `issue.values`: the daily values Data Alerting saw, oldest first (`value_kind` says counts or fill rates), and `issue.normal`, the value it expects.
 - `issue.group`: the other units broken by the same cause (one property gone on several events, everything down at once).
 - `earlier`: earlier checks on this issue, their answers and what the person replied. A person's reply is binding: don't give the same answer again unless something new shows it, and carry on from what they said. An earlier check's `fix` is the pull request it followed and where that stands (`merged`, `live_at`): when it merged and went live and the issue is still broken, the fix didn't work or didn't reach people. Start from it: read what it changed, check it is on the default branch and was deployed, and look for what it missed.
 - `started_by`: `automatic` when Data Alerting started the check by itself, `person` when someone pressed the button.
 
 Read `.datalyze/context.md` and `.datalyze/decisions.yaml` if they're there.
+
+## A never-arrived event
+
+`never_arrived` is different from the other conditions: the event has never sent anything since a design built it, so there is no "before" to compare with. The question is why the call that design added sends nothing. Steps 2 to 5 apply with these changes:
+
+- **Where it is sent (step 2):** start from the design's events pull request (`issue.design.pr`, else the merge that added the call). When `issue.design.repo` is another repo and nothing here sends it, the verdict is `not_in_this_repo`, naming that repo.
+- **What changed (step 3):** the design's pull request itself, then every commit since it that touches the call, its caller, the wrapper or the SDK setup. Check, in this order:
+  - The call is on the default branch, not reverted or lost in a later change.
+  - The name it sends matches the plan exactly, character for character, and the tool's spelling.
+  - It is reached: not behind a flag, an env var, a development-only check or a branch that can't run, and the side's wrapper sends in production.
+  - It fires at the moment the plan's `fires_at` says.
+  - It reached people: with `live_source: merge` no deployment was seen, so check one ran after the merge; with `data` the release was out (its other events arrived), so look at this event's own path; on mobile, check that `live_version` holds the code.
+- **The data (step 4):** the event's own values are all zero, so the question is whether people got to it. Look at the steps before it in the same flow, and at the design's other new events. If they arrive and this one doesn't, the code is the likely cause. If the steps before it have no data either, nobody has reached it yet.
+- **The verdict (step 5):**
+  - `code_broke`: the call is missing, misnamed or unreachable because of this repo's code. Build the fix (step 6), with the commit and line that show it.
+  - `already_fixed`: a later change on the default branch wires it up and hasn't gone live yet.
+  - `changed_on_purpose`: a later change removed the event or its feature on purpose. Suggest `stop_watching`.
+  - `real_change`: the call is right and reached, and the data shows nobody has done it since it went live. No `suggest`.
+  - `outside_code`: the code is right and people reach it, but nothing arrives: a key or env var, the deployment, the tool.
+  - `unsure`: as for the other conditions.
 
 ## 2. Find where it is sent
 
