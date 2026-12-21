@@ -69,6 +69,8 @@ Only mark an item built (`implemented: true`, or `done` in a work list) when the
 
 When the run built from a proposal, also add each held-back item's question to the proposal file's `questions`, with `item` set to its id, the options and your `recommended`, and `rejects` on the option that leaves the item unbuilt when there is one (format in `../review/proposal-format.md`). That is where the Datalyze UI shows it and the person answers; the next run builds from the answer.
 
+When the proposal's top-level `note` asks to track something its `feature_map` leaves out ("Track this too: Export failed toast (app/reports/toolbar.tsx:47)", an entry's `name` and `where`), and you built it, settle that entry in the proposal file: put the event that now covers it in the entry's `events` (the new event, or the existing one that gained a property or value for it) and take its `not_tracked` out. The product map is written from these entries after the run, so one left as it was says "not tracked" about something that's tracked, and later reviews leave it out. An entry you held back, or didn't build, keeps its `not_tracked`. Change nothing else in `feature_map`.
+
 Mark each built item `"implemented": true` in the proposal file as soon as it's built and checked, so a later review, or a run that carries on after this one stops, knows it is done. Leave all edits in the working tree; the Datalyze action commits them with its own token, so the team's CI runs on them.
 
 ## 6. Write the report
