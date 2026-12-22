@@ -22,7 +22,7 @@ The assembled file takes `_design.json` and appends each area's lists in `areas.
   "base": "9c1e4b2d7a0f",
   "head": "9c1e4b2d7a0f",
   "scope": { "type": "feature", "areas": ["billing", "settings"], "request": "Design tracking for upgrades and cancellations." },
-  "summary": "Upgrade and cancel are untracked; 6 events and 2 properties, the payment outcome from the webhook.",
+  "summary": "Nothing tracks upgrades or cancellations today, and the payment outcome is only known on the server.",
   "foundation": [],
   "tool_settings": [],
   "questions": [],
@@ -33,6 +33,7 @@ The assembled file takes `_design.json` and appends each area's lists in `areas.
 - **`n`:** the number in the file's name. **`pr`:** always `null`: the design's pull requests come after Build it.
 - **`base` and `head`:** the commit the design was written on (`git rev-parse HEAD`), both the same.
 - **`scope`:** `type` is `product`, `feature` or `changes`; `areas` the area slugs it covers (all of them for a product design); `request` the person's words, or `""`.
+- **`summary`:** one sentence of at most 200 characters, what you found in plain words. The screen counts the rows and lists them by kind, so never restate them ("6 events and 2 properties").
 - **`verifier`:** what the verifier's rounds changed and what they couldn't settle, one line each. Required once its rounds are done.
 
 ## Rows
@@ -76,6 +77,16 @@ Each item is a proposal item (`action`, `kind`, `target`, `summary`, `question`,
 - **`evidence`:** the line it will fire at, quoted exactly.
 - **`cause`:** on a row that fixes something, what broke it: one or two sentences with the commit, pull request or `file:line`. Required on a row that changes an event for a problem sent here (`source` `alert:` or `verify:`).
 
+### What a row says
+
+The screen shows a row's `summary` in the table and the rest in the row's box, each part under its own heading, so keep them apart:
+
+- **`summary`:** one sentence of at most 200 characters, what changes, in words a non-developer understands. No file paths, line numbers, audit ids or counts' effects. A row the person added on the screen keeps their words.
+- **`count_change`:** required on every `breaking: true` row: what happens to the event's numbers on the day it ships, and which way, in one or two sentences (at most 400 characters).
+- **`person_steps`:** the steps only a person can do before the row works (an env var in the hosting settings, a setting in the tool, an app release), one line each, at most 300 characters, never a secret. Leave it out when there are none.
+- **`audit_findings`:** the open audit's findings on the same event, by id (`["F4"]`). Leave it out when there are none.
+- **`details`:** the reasoning behind the row: why this moment, what the code does today, paths and trade-offs. At most 1500 characters. Leave it out when the summary says it all.
+
 **A row on an event the plan has** (SKILL.md, "Changing an event") is a `modify`, an `event_property` `add`, `extend` or `modify`, or a `deprecate`, as in a proposal. An event nobody asked about and nothing needs changed has no row. A `modify` whose `proposed` is the entry unchanged means the plan is right and the call must be put right. A rename is two rows: an `add` with the new name and a `deprecate` of the old one with `replaced_by` and `dual_fire_until`.
 
 An event that moves sides and keeps its name also has `moves`, `fires_at` where it fires from now on, `breaking: true`, and a `changelog` starting `SEMANTICS:`:
@@ -87,7 +98,11 @@ An event that moves sides and keeps its name also has `moves`, `fires_at` where 
   "action": "modify",
   "target": "order_placed",
   "area": "checkout",
-  "summary": "Sent by the order handler once the order row is saved, instead of from the browser after the response. Orders whose tab closed early are counted from now on, so expect the count to rise a little on the day it ships.",
+  "summary": "Sent by the order handler once the order is saved, instead of from the browser.",
+  "count_change": "Orders whose tab closed early are counted from now on, so expect the count to rise a little on the day it ships.",
+  "person_steps": ["Set ANALYTICS_SERVER_KEY in the hosting settings for production and preview."],
+  "audit_findings": ["F4"],
+  "details": "The browser call fires after the response, so a closed tab loses the event (F4 in the open audit). The handler already has the session user, so the user id stays the same.",
   "question": "How many orders are placed each day, and what are they worth?",
   "breaking": true,
   "recommended": "fix",
