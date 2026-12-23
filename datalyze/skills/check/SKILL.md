@@ -11,6 +11,15 @@ Until the verdict is `code_broke`, this skill reads only. With that verdict it b
 
 **Several checks.** When the prompt names more than one check file, they come from one Data Alerting run. Do steps 1 to 7 for each, one after another, and write each answer to the file the prompt names for it. Read what you already found for one before the next: two issues often share a cause (one change broke both), and then they get the same verdict and one fix. Keep each fix to its own files and list them in its answer (`fix_files`, step 7); fixes that touch the same file are opened as one pull request. Run the verifier once, after every fix is built, with all of them.
 
+## On a runner
+
+When Datalyze runs this skill on GitHub (the prompt comes from Datalyze), the run has one disk and a time limit, and Datalyze saves your work every few minutes so a run that stops part-way is carried on by the next one (RUN-FRAMEWORK.md). So:
+
+- **Never install the repo's dependencies or build it** (`npm install`, `yarn`, `pip install`, `gradle`, `docker build` and the like). Datalyze refuses those commands on a runner: a large repo's dependencies fill the disk. Read the code, its types and its call sites instead. Datalyze's build check runs the repo's own commands after you finish, in a sandbox.
+- **Give work to subagents only where this skill's steps say to,** and never two subagents the same file. Never split a build into subagents that each edit the code or the plan, or run the checks at the same time: you write every change yourself, one item after another. A long piece of work fits without them: when the run's time is up, Datalyze keeps what's done and carries the rest on in a new run.
+- **Mark progress where this skill asks, as you go,** never all at the end (a work list's `state`, area files, cards). What's marked when a run stops is what the run that carries it on knows is done.
+- **Carrying on from a stopped run:** when the prompt says an earlier run stopped part-way and its work is in the working tree, read `git status` and `git diff` first. What's marked done is done. Something still to do may be half written: finish it from what's there, don't write it again.
+
 ## 1. Read the check and the knowledge
 
 Call the `knowledge` tool with `job: "audit"`. If the licence is inactive, say so in one line and stop.

@@ -11,6 +11,15 @@ The format this skill writes is in `design-format.md`, next to it. A design is a
 
 Steps 4 and 7 are the audit's own steps, shared word for word so the two never drift. Read them as written, with these words swapped: "the audit" or "an audit" is this design run; `assemble_audit` is `check_design`, and "fails its 'Map every event' step" means `check_design` refuses it; "the first plan or the where-it-fires pull request" is the design's build; "findings" are the design's rows, and "C10 suggestions" are rows that add a property to an event the plan has; a "card file" is the area's design file (`.datalyze/cache/design/<area>.json`). `match` isn't called in a design. One more difference in step 7: when the person asked for a feature or named a change, an action the map marks `not_tracked` that the request covers is decided again, as the person now wants it.
 
+## On a runner
+
+When Datalyze runs this skill on GitHub (the prompt comes from Datalyze), the run has one disk and a time limit, and Datalyze saves your work every few minutes so a run that stops part-way is carried on by the next one (RUN-FRAMEWORK.md). So:
+
+- **Never install the repo's dependencies or build it** (`npm install`, `yarn`, `pip install`, `gradle`, `docker build` and the like). Datalyze refuses those commands on a runner: a large repo's dependencies fill the disk. Read the code, its types and its call sites instead. Datalyze's build check runs the repo's own commands after you finish, in a sandbox.
+- **Give work to subagents only where this skill's steps say to,** and never two subagents the same file. Never split a build into subagents that each edit the code or the plan, or run the checks at the same time: you write every change yourself, one item after another. A long piece of work fits without them: when the run's time is up, Datalyze keeps what's done and carries the rest on in a new run.
+- **Mark progress where this skill asks, as you go,** never all at the end (a work list's `state`, area files, cards). What's marked when a run stops is what the run that carries it on knows is done.
+- **Carrying on from a stopped run:** when the prompt says an earlier run stopped part-way and its work is in the working tree, read `git status` and `git diff` first. What's marked done is done. Something still to do may be half written: finish it from what's there, don't write it again.
+
 ## 1. Get the knowledge
 
 Call the `knowledge` tool with `job: "design"` and read all of it, `sdk-setup.md` above all. If it refuses the design or the licence is inactive, say so in one line and stop.

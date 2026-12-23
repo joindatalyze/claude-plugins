@@ -22,6 +22,16 @@
         ]
       },
       {
+        "matcher": "^Bash$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "if [ \"$GITHUB_ACTIONS\" = true ]; then node \"${CLAUDE_PLUGIN_ROOT}/bin/datalyze.js\" guard; else exit 0; fi",
+            "timeout": 10
+          }
+        ]
+      },
+      {
         "matcher": "^(Task|Agent)$",
         "hooks": [
           {

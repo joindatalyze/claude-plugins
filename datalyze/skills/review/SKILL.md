@@ -9,6 +9,15 @@ The job is to say what a change needs for tracking: what it breaks, and everythi
 
 Review doesn't edit code or the plan, with one exception: where the reached events fire (`fires_at`), which describes the code and needs no one's approval (step 2). It writes a proposal; `implement` builds it once a person approves. Datalyze adds the proposal's `feature_map` to the product map (`_product_map.yaml`) in the same commit as the proposal, so it merges with the change: never edit that file yourself.
 
+## On a runner
+
+When Datalyze runs this skill on GitHub (the prompt comes from Datalyze), the run has one disk and a time limit, and Datalyze saves your work every few minutes so a run that stops part-way is carried on by the next one (RUN-FRAMEWORK.md). So:
+
+- **Never install the repo's dependencies or build it** (`npm install`, `yarn`, `pip install`, `gradle`, `docker build` and the like). Datalyze refuses those commands on a runner: a large repo's dependencies fill the disk. Read the code, its types and its call sites instead. Datalyze's build check runs the repo's own commands after you finish, in a sandbox.
+- **Give work to subagents only where this skill's steps say to,** and never two subagents the same file. Never split a build into subagents that each edit the code or the plan, or run the checks at the same time: you write every change yourself, one item after another. A long piece of work fits without them: when the run's time is up, Datalyze keeps what's done and carries the rest on in a new run.
+- **Mark progress where this skill asks, as you go,** never all at the end (a work list's `state`, area files, cards). What's marked when a run stops is what the run that carries it on knows is done.
+- **Carrying on from a stopped run:** when the prompt says an earlier run stopped part-way and its work is in the working tree, read `git status` and `git diff` first. What's marked done is done. Something still to do may be half written: finish it from what's there, don't write it again.
+
 ## 1. Get the knowledge and the change
 
 Call the `knowledge` tool with `job: "review"` and read all of it. If the licence is inactive, say so in one line and stop.
