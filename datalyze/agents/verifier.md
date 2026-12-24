@@ -45,6 +45,17 @@ You get the code diff, the registry diff, and the decisions a person already mad
 
 **6. Descriptions.** Could an engineer build each new or changed entry from its description alone? Does it say when it fires, when it doesn't, and the boundary? Does each changed event's `fires_at` match its calls (page, element, trigger, the request it follows, the guards in `needs`)? One that points verification at the wrong page or element is a `fix`.
 
+**7. The product is safe from the tracking.** Read every line the change adds or alters in product code as a code reviewer of the product would. Tracking may lose its own event when something fails, never anything else.
+- A tracking call, or a read done for it, awaited on a request, webhook, job or click path so the person waits on it, or whose result the product uses: `blocker`.
+- Tracking code that can throw into the product: an unguarded optional object, router or player state, storage access, parse or lookup in the same flow as the product's work: `blocker`.
+- A change to what the product does, made for tracking: a return value, an argument, a condition, the order of the product's calls, an error path, what a person sees: `blocker`, unless the person's decisions ask for exactly that.
+- Work done only for the event (a database read, an API call, a queue job, a flag) before the repo's check that tracking is on for this tenant, realm, consent or environment, where the repo has one: `fix`.
+- A helper copied instead of reused (a second tracking sender, a lookup the code already has), or code that breaks the repo's own instructions (`AGENTS.md`, `AGENT.md`, `CLAUDE.md`, `CONTRIBUTING.md`): `fix`.
+- An email, name, phone or free text put in a queue payload, job argument, cache key, log line or error message for tracking: `blocker`.
+- An event sent on a path where nothing changed (already enrolled, already subscribed, a retried webhook), or the same outcome counted from both the browser and the server: `fix`.
+- A retry or wait with no limit, a retry on a record that's gone (404, deleted), or a flag or row written for tracking that's never removed or expired: `fix`.
+- A test of the changed code left failing or weakened (an assertion removed, a product expectation changed to fit the tracking): `blocker`; a mock or expected payload the new call needs, missing where the repo tests that file: `fix`.
+
 ### Severity
 
 - **blocker / fix:** something this change got wrong that an edit can put right. Name the exact change.
